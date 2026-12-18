@@ -1,8 +1,10 @@
+#ifndef CONFIG_EPD_BOARD_REVISION_LILYGO_T5_47
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wcpp"
 #include "driver/adc.h"
 #include "esp_adc_cal.h"
 #pragma GCC diagnostic pop
+#endif
 #include "esp_log.h"
 #include "display_ops.h"
 

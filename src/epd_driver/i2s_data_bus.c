@@ -1,6 +1,9 @@
 #include "i2s_data_bus.h"
 #include "display_ops.h"
 #include "esp_private/periph_ctrl.h"
+#include "esp_rom_gpio.h"
+#include "soc/gpio_sig_map.h"
+#include "soc/dport_reg.h"
 #if ESP_IDF_VERSION < (4, 0, 0) || ARDUINO_ARCH_ESP32
 #include "rom/gpio.h"
 #include "rom/lldesc.h"
@@ -65,7 +68,7 @@ static void gpio_setup_out(int gpio, int sig, bool invert) {
     return;
   PIN_FUNC_SELECT(GPIO_PIN_MUX_REG[gpio], PIN_FUNC_GPIO);
   gpio_set_direction(gpio, GPIO_MODE_DEF_OUTPUT);
-  gpio_matrix_out(gpio, sig, invert, false);
+  esp_rom_gpio_connect_out_signal(gpio, sig, invert, false);
 }
 
 /// Resets "Start Pulse" signal when the current row output is done.
@@ -156,7 +159,9 @@ void i2s_bus_init(uint32_t epd_row_width) {
   // store pin in global variable for use in interrupt.
   start_pulse_pin = STH;
 
-  periph_module_enable(PERIPH_I2S1_MODULE);
+  // PERIPH_I2S1_MODULE n'existe plus avec ESP-IDF 6 : horloge et reset directs
+  SET_PERI_REG_MASK(DPORT_PERIP_CLK_EN0_REG, DPORT_I2S1_CLK_EN);
+  CLEAR_PERI_REG_MASK(DPORT_PERIP_RST_EN0_REG, DPORT_I2S1_RST);
 
   i2s_dev_t *dev = &I2S1;
 
@@ -275,5 +280,6 @@ void i2s_deinit() {
   rtc_clk_apll_coeff_set(0, 0, 0, 8);
   rtc_clk_apll_enable(true);
 
-  periph_module_disable(PERIPH_I2S1_MODULE);
+  CLEAR_PERI_REG_MASK(DPORT_PERIP_CLK_EN0_REG, DPORT_I2S1_CLK_EN);
+  SET_PERI_REG_MASK(DPORT_PERIP_RST_EN0_REG, DPORT_I2S1_RST);
 }
