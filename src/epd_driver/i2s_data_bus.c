@@ -3,8 +3,7 @@
 #include "esp_private/periph_ctrl.h"
 #include "esp_rom_gpio.h"
 #include "soc/gpio_sig_map.h"
-#include "soc/dport_reg.h"
-#include "soc/dport_access.h"
+#include "hal/i2s_ll.h"
 #if ESP_IDF_VERSION < (4, 0, 0) || ARDUINO_ARCH_ESP32
 #include "rom/gpio.h"
 #include "rom/lldesc.h"
@@ -160,9 +159,10 @@ void i2s_bus_init(uint32_t epd_row_width) {
   // store pin in global variable for use in interrupt.
   start_pulse_pin = STH;
 
-  // PERIPH_I2S1_MODULE n'existe plus avec ESP-IDF 6 : horloge et reset directs
-  DPORT_SET_PERI_REG_MASK(DPORT_PERIP_CLK_EN_REG, DPORT_I2S1_CLK_EN);
-  DPORT_CLEAR_PERI_REG_MASK(DPORT_PERIP_RST_EN_REG, DPORT_I2S1_RST);
+  PERIPH_RCC_ATOMIC() {
+    i2s_ll_enable_bus_clock(1, true);
+    i2s_ll_reset_register(1);
+  }
 
   i2s_dev_t *dev = &I2S1;
 
@@ -281,6 +281,7 @@ void i2s_deinit() {
   rtc_clk_apll_coeff_set(0, 0, 0, 8);
   rtc_clk_apll_enable(true);
 
-  DPORT_CLEAR_PERI_REG_MASK(DPORT_PERIP_CLK_EN_REG, DPORT_I2S1_CLK_EN);
-  DPORT_SET_PERI_REG_MASK(DPORT_PERIP_RST_EN_REG, DPORT_I2S1_RST);
+  PERIPH_RCC_ATOMIC() {
+    i2s_ll_enable_bus_clock(1, false);
+  }
 }
